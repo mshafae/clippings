@@ -70,7 +70,8 @@ class Location(BasicEqualityMixin):
         else:
             begin = ranges[0]
             end = ranges[1]
-        return cls(int(begin), int(end))
+        # return cls(int(begin), int(end))
+        return cls(begin, end)
 
 
 class Metadata(BasicEqualityMixin):
@@ -81,12 +82,13 @@ class Metadata(BasicEqualityMixin):
     - The timestamp of the clipping;
     - The page within the document (not always present).
     """
-
+    # Note: page numbers which are not integers or not roman numerals will
+    # not match. For example, page 1A or page C3.
     PATTERN = re.compile(
-        r"^- Your (?P<category>\w+) "
-        r"(on|at) ([Pp]age (?P<page>\d+) \| )?"
-        r"[Ll]ocation (?P<location>\d+(-\d+)?) \| "
-        r"Added on (?P<timestamp>.+)$"
+        r'^- Your (?P<category>\w+) '
+        r'(on|at) ([Pp]age (?P<page>\d+|[IVXLCDM]+|[ivxlcdm]+) \| )?'
+        r'[Ll]ocation (?P<location>\d+(-\d+)?) \| '
+        r'Added on (?P<timestamp>.+)$'
     )
 
     HOUR_PATTERN = re.compile(r"0(\d:\d{2}:\d{2})")
@@ -128,7 +130,36 @@ class Metadata(BasicEqualityMixin):
         location = Location.parse(match.group("location"))
         timestamp = dateutil.parser.parse(match.group("timestamp"))
         try:
-            page = int(match.group("page"))
+            # page = int(match.group("page"))
+            # Don't convert page number to integer, as it can be string; ex. Roman Numerals
+            page = match.group("page")
+        # except ValueError:
+        #     # Convert from Roman Numberals
+        #     roman_page_number = match.group('page')
+        #     def roman_to_integer(roman_numeral: str) -> int:
+        #         # Dictionary mapping Roman symbols/numerals to their integer values
+        #         roman_symbols = {
+        #             'I': 1, 'V': 5, 'X': 10, 'L': 50,
+        #             'C': 100, 'D': 500, 'M': 1000
+        #         }
+        #         # Normalize the input to all uppercase
+        #         roman_numeral = roman_numeral.upper()
+        #         total = 0
+        #         previous_value = 0
+        #         # Iterate through the string backwards
+        #         for symbol in reversed(roman_numeral):
+        #             current_value = roman_symbols[symbol]
+        #             # If the current value is less than the previous, we subtract it
+        #             if current_value < previous_value:
+        #                 total -= current_value
+        #             # Otherwise, we add it to our total
+        #             else:
+        #                 total += current_value
+        #             # Update previous value for the next iteration
+        #             previous_value = current_value
+        #         return total
+        #     # page = roman_to_integer(roman_page_number)
+        #     page = roman_page_number
         except TypeError:
             page = None
         return cls(category, location, timestamp, page)
